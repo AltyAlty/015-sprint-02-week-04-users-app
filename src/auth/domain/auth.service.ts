@@ -8,6 +8,7 @@ import { Result } from '../../common/result/result.type';
 import { User } from '../../users/domain/user.entity';
 import { nodemailerService } from '../adapters/nodemailer.service';
 import { emailExamples } from '../adapters/emailExamples';
+import { IdType } from '../../common/types/id';
 
 export const authService = {
   async loginUser(loginOrEmail: string, password: string): Promise<Result<{ accessToken: string } | null>> {
@@ -94,6 +95,26 @@ export const authService = {
         errorMessage: 'Bad Request',
         data: null,
         extensions: [{ field: 'code', message: 'Incorrect code' }],
+      };
+    }
+
+    return {
+      status: ResultStatus.Success,
+      data: null,
+      extensions: [],
+    };
+  },
+
+  async checkAccessToken(authHeader: string): Promise<Result<IdType | null>> {
+    const [type, token] = authHeader.split(' ');
+    const result = await jwtService.verifyToken(token);
+
+    if (!result) {
+      return {
+        status: ResultStatus.Unauthorized,
+        errorMessage: 'Unauthorized',
+        data: null,
+        extensions: [{ field: null, message: 'No payload' }],
       };
     }
 

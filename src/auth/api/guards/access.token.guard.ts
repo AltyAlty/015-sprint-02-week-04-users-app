@@ -1,20 +1,16 @@
 import { NextFunction, Request, Response } from 'express';
-import { jwtService } from '../../adapters/jwt.service';
-import { IdType } from '../../../common/types/id';
+import { HttpStatuses } from '../../../common/types/httpStatuses';
+import { authService } from '../../domain/auth.service';
+import { ResultStatus } from '../../../common/result/resultCode';
 
 export const accessTokenGuard = async (req: Request, res: Response, next: NextFunction) => {
-  if (!req.headers.authorization) return res.sendStatus(401);
-  const [authType, token] = req.headers.authorization.split(' ')[1];
-  if (authType !== 'Bearer') return res.sendStatus(401);
-  const payload = await jwtService.verifyToken(token);
+  if (!req.headers.authorization) return res.sendStatus(HttpStatuses.Unauthorized);
+  const result = await authService.checkAccessToken(req.headers.authorization);
 
-  if (payload) {
-    const { userId } = payload;
-    req.user = { id: userId } as IdType;
-    next();
-    return;
+  if (result.status === ResultStatus.Success) {
+    req.user = result.data!;
+    return next();
   }
 
-  res.sendStatus(401);
-  return;
+  return res.sendStatus(HttpStatuses.Unauthorized);
 };
